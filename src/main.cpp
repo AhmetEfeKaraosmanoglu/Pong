@@ -1,19 +1,21 @@
 #include "Ball.h"
 #include "Pong.h"
 #include "constants.h"
-#include <iostream>
-#include <ostream>
 #include <raylib.h>
 #include <raymath.h>
 
 void handleCollision(Ball &ball1, Ball &ball2);
 
-Pong leftPong = Pong(false, {120, 425, 10, 50}, {{0, 0}, 5, BLACK, 125, 425},
-                     {{0, 0}, 5, BLACK, 125, 475}, 0);
-Pong rightPong = Pong(true, {1470, 425, 10, 50}, {{0, 0}, 5, BLACK, 1475, 425},
-                      {{0, 0}, 5, BLACK, 1475, 475}, 0);
-Ball ball = Ball({500, 250}, 15, BLACK, constants::screenWidth / 2,
-                 constants::screenHeight / 2);
+Pong leftPong = Pong(false, {120, 425, 20, 100}, {{0, 0}, 10, BLACK, 130, 425},
+                     {{0, 0}, 10, BLACK, 130, 475}, 0);
+Pong rightPong =
+    Pong(true, {1460, 425, 20, 100}, {{0, 0}, 10, BLACK, 1470, 425},
+         {{0, 0}, 10, BLACK, 1470, 475}, 0);
+Ball ball = Ball(
+    {500, 250}, 15, BLACK,
+    (constants::mainBox.y + constants::mainBox.height - constants::mainBox.y) /
+        2,
+    constants::screenHeight / 2);
 
 int main() {
 
@@ -100,17 +102,38 @@ int main() {
   CloseWindow();
   return 0;
 }
-// FIX THIS
+
 void handleCollision(Ball &ball1, Ball &ball2) {
-  std::cout << "called" << std::endl;
-  float distance = Vector2Distance(ball1.position, ball2.position);
-  Vector2 impactLine = Vector2Subtract(ball1.position, ball2.position);
-  Vector2 speedDifference = Vector2Subtract(ball1.speed, ball2.speed);
-  float numerator = Vector2DotProduct(impactLine, speedDifference);
-  float denominator = distance * distance;
-  Vector2 speedChange = Vector2Scale(impactLine, numerator / denominator);
-  Vector2 newSpeed = Vector2Add(ball2.speed, speedChange);
-  std::cout << ball2.speed.x << " " << ball2.speed.y << std::endl;
-  ball2.speed = newSpeed;
-  std::cout << ball2.speed.x << " " << ball2.speed.y << std::endl;
+  Vector2 delta = Vector2Subtract(ball2.position, ball1.position);
+  float dist = Vector2Length(delta);
+  float minDist = ball1.radius + ball2.radius;
+
+  // No collision
+  if (dist >= minDist)
+    return;
+
+  // Prevent divide by zero
+  if (dist < 0.0001f) {
+    delta.x = 1.0f;
+    delta.y = 0.0f;
+    dist = 0.0001f;
+  }
+
+  Vector2 n = Vector2Scale(delta, 1.0f / dist); // normalize
+
+  // Relative velocity (ball2 relative to ball1)
+  Vector2 relVel = Vector2Subtract(ball2.speed, ball1.speed);
+  float vDotN = Vector2DotProduct(relVel, n);
+
+  // Moving apart already
+  if (vDotN >= 0.0f)
+    return;
+
+  // Elastic collision response (assuming ball1 is static/very heavy)
+  ball2.speed = Vector2Subtract(ball2.speed, Vector2Scale(n, 2.0f * vDotN));
+
+  // Guaranteed separation: push completely out
+  float penetration = minDist - dist;
+  ball2.position =
+      Vector2Add(ball2.position, Vector2Scale(n, penetration + 0.1f));
 }

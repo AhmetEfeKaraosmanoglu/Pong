@@ -1,7 +1,6 @@
 #include "Pong.h"
 #include "Ball.h"
 #include "constants.h"
-#include <iostream>
 #include <raylib.h>
 
 Pong::Pong(bool isRight, Rectangle rect, Ball topBall, Ball bottomBall,
@@ -11,7 +10,6 @@ Pong::Pong(bool isRight, Rectangle rect, Ball topBall, Ball bottomBall,
 
 void Pong::update(float deltaTime) {
   if (topBall.y - topBall.radius <= constants::mainBox.y) {
-    std::cout << this->topBall.y - this->topBall.radius << std::endl;
     this->y = constants::mainBox.y + (2 * topBall.radius) + 20;
   }
   if (bottomBall.y + bottomBall.radius >=
